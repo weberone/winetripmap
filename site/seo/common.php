@@ -64,7 +64,10 @@ function slugify(string $s): string {
   // apostrofo come in tools/luoghi.mjs (slug): d'Iseo → d-iseo, Mary's → marys
   $s = preg_replace("/(^|[^\\p{L}])(d|l|dell|dall|nell|sull|all|coll|sant|quell|bell|un|j|qu|c|n|m|t|s)['’`](?=\\p{L})/iu", '$1$2-', $s);
   $s = preg_replace("/['’`]/u", '', $s);
-  $s = function_exists('transliterator_transliterate') ? transliterator_transliterate('Any-Latin; Latin-ASCII', $s) : $s;
+  // un solo traslitteratore per richiesta: crearlo a ogni nome costava millisecondi, e la sitemap delle cantine ne ha decine di migliaia
+  static $tr = false;
+  if ($tr === false) $tr = class_exists('Transliterator') ? Transliterator::create('Any-Latin; Latin-ASCII') : null;
+  if ($tr) $s = (string)$tr->transliterate($s);
   $s = strtolower((string)@iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s));
   return trim(preg_replace('/[^a-z0-9]+/', '-', $s), '-');
 }

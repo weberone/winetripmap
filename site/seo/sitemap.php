@@ -19,6 +19,14 @@ if ($part === '') {
   exit;
 }
 if (!preg_match('/^(pages|wineries)(?:-(' . implode('|', array_slice(SEO_LANGS, 1)) . '))?$/', $part, $m)) { http_response_code(404); echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>'; exit; }
+// copia già pronta (file temporaneo), rifatta solo quando cambiano i dati (index.json): Google e Bing la leggono spesso,
+// e generarla occupa il server. Un solo processo alla volta la rifà (lock); gli altri aspettano e leggono la copia.
+$cache = sys_get_temp_dir() . '/wtm-sitemap-' . $part . '-' . (int)@filemtime(DATA . '/seo/index.json') . '.xml';
+if (is_file($cache)) { readfile($cache); exit; }
+$lock = fopen(sys_get_temp_dir() . '/wtm-sitemap.lock', 'c'); flock($lock, LOCK_EX);
+if (is_file($cache)) { flock($lock, LOCK_UN); readfile($cache); exit; }
+foreach (glob(sys_get_temp_dir() . '/wtm-sitemap-' . $part . '-*.xml') ?: [] as $old) @unlink($old); // copie dei dati vecchi
+ob_start();
 seo_lang(($m[2] ?? '') ?: 'en');
 echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', "\n";
 foreach (seo_index() as $cc => $C) {
@@ -31,3 +39,7 @@ foreach (seo_index() as $cc => $C) {
 }
 if ($m[1] === 'pages') $url(lp('/wineries/'));
 echo '</urlset>';
+$xml = (string)ob_get_clean();
+@file_put_contents($cache . '.tmp', $xml, LOCK_EX); // senza la riga <?xml…?>, già mandata in cima @rename($cache . '.tmp', $cache);
+flock($lock, LOCK_UN);
+echo $xml;
