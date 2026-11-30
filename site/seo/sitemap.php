@@ -40,7 +40,7 @@ foreach (seo_index() as $cc => $C) {
 if ($m[1] === 'pages') $url(lp('/wineries/'));
 echo '</urlset>';
 $xml = (string)ob_get_clean();
-@file_put_contents($cache . '.tmp', $xml, LOCK_EX); // senza la riga <?xml…?>, già mandata in cima
+@file_put_contents($cache . '.tmp', $xml, LOCK_EX); // senza la dichiarazione xml, già mandata in cima
 @rename($cache . '.tmp', $cache);
 flock($lock, LOCK_UN);
 echo $xml;
